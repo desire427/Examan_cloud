@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ImmoScan — Estimation Immobilière IA</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gold:  { 300:'#e8c97a', 400:'#d4a843', 500:'#b8892a' },
+            ink:   { 900:'#0d0d0d', 800:'#141414' },
+            ivory: { 100:'#f9f6ef', 200:'#f0ead8' }
+          },
+          fontFamily: {
+            serif: ['Cormorant Garamond','Georgia','serif'],
+            sans:  ['DM Sans','system-ui','sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0d0d0d;color:#f9f6ef;font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity:.04;pointer-events:none;z-index:999}
+    .diagonal-bg{position:absolute;inset:0;
+      background:linear-gradient(135deg,transparent 49.5%,rgba(212,168,67,.04) 49.5%,rgba(212,168,67,.04) 50.5%,transparent 50.5%);
+      pointer-events:none}
+    .gold-line{display:block;width:48px;height:2px;background:linear-gradient(90deg,#d4a843,transparent)}
+    .form-input{background:rgba(255,255,255,.03);border:1px solid rgba(212,168,67,.2);color:#f9f6ef;
+      font-family:'DM Sans',sans-serif;font-size:.9rem;padding:.75rem 1rem;width:100%;border-radius:4px;
+      outline:none;transition:border-color .25s,background .25s,box-shadow .25s;appearance:none}
+    .form-input::placeholder{color:rgba(249,246,239,.25)}
+    .form-input:focus{border-color:rgba(212,168,67,.6);background:rgba(255,255,255,.06);
+      box-shadow:0 0 0 3px rgba(212,168,67,.08)}
+    select.form-input option{background:#1c1c1c;color:#f9f6ef}
+    .form-label{display:block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;
+      color:rgba(212,168,67,.7);margin-bottom:.4rem;font-weight:500}
+    .field-hint{font-size:.65rem;color:rgba(249,246,239,.2);margin-top:.3rem}
+    .btn-predict{background:linear-gradient(135deg,#d4a843,#b8892a);color:#0d0d0d;
+      font-family:'DM Sans',sans-serif;font-size:.8rem;font-weight:500;letter-spacing:.15em;
+      text-transform:uppercase;padding:1rem 2.5rem;border:none;border-radius:4px;cursor:pointer;
+      width:100%;transition:opacity .2s,transform .2s,box-shadow .2s}
+    .btn-predict:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 8px 24px rgba(212,168,67,.25)}
+    .btn-predict:active{transform:translateY(0)}
+    .btn-predict:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(13,13,13,.3);
+      border-top-color:#0d0d0d;border-radius:50%;animation:spin .7s linear infinite;
+      vertical-align:middle;margin-right:8px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .result-card{background:linear-gradient(135deg,rgba(212,168,67,.07),rgba(212,168,67,.03));
+      border:1px solid rgba(212,168,67,.3);border-radius:6px;padding:2rem;animation:fadeUp .5s ease both}
+    .error-card{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);
+      border-radius:6px;padding:1.5rem;animation:fadeUp .5s ease both}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .form-panel{animation:heroIn .9s cubic-bezier(.16,1,.3,1) .32s both}
+    .hero-title{animation:heroIn .9s cubic-bezier(.16,1,.3,1) both}
+    .hero-sub{animation:heroIn .9s cubic-bezier(.16,1,.3,1) .12s both}
+    .hero-desc{animation:heroIn .9s cubic-bezier(.16,1,.3,1) .22s both}
+    @keyframes heroIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    .sep{border:none;border-top:1px solid rgba(212,168,67,.12)}
+    .conf-bar-track{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+    .conf-bar-fill{height:100%;background:linear-gradient(90deg,#d4a843,#e8c97a);border-radius:2px;
+      transition:width 1s cubic-bezier(.16,1,.3,1)}
+    .stat-chip{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+      border-radius:4px;padding:.6rem 1rem;text-align:center}
+    .col-badge{display:inline-block;font-size:.6rem;background:rgba(212,168,67,.15);
+      color:#d4a843;border-radius:3px;padding:.1rem .4rem;margin-left:.4rem;
+      letter-spacing:.05em;font-family:'DM Sans',sans-serif}
+  </style>
+</head>
+<body>
+
+  <div class="diagonal-bg"></div>
+
+  <!-- ── Navbar ── -->
+  <nav class="relative z-10 flex items-center justify-between px-8 py-5 border-b border-white/5">
+    <div class="flex items-center gap-3">
+      <div class="w-7 h-7 rounded-sm bg-gold-400 flex items-center justify-center">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M7 1L13 5V13H9V9H5V13H1V5L7 1Z" fill="#0d0d0d"/>
+        </svg>
+      </div>
+      <span class="font-serif text-ivory-100 text-lg tracking-wide">ImmoScan</span>
+    </div>
+    <div class="flex items-center gap-6">
+      <span class="text-xs text-white/30 tracking-widest uppercase hidden sm:block">Propulsé par AWS & ML</span>
+      <div class="flex items-center gap-1.5">
+        <div class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
+        <span class="text-xs text-white/40">API en ligne</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Hero ── -->
+  <div class="relative z-10 max-w-5xl mx-auto px-6 pt-16 pb-10">
+    <div class="hero-sub flex items-center gap-3 mb-5">
+      <span class="gold-line"></span>
+      <span class="text-gold-400 text-xs tracking-widest uppercase font-sans">Estimation par Intelligence Artificielle</span>
+    </div>
+    <h1 class="hero-title font-serif text-ivory-100 leading-tight mb-4"
+        style="font-size:clamp(2.4rem,5vw,3.8rem);font-weight:600;">
+      Estimez la valeur<br/>
+      <em class="text-gold-400" style="font-style:italic;">de votre bien</em> immobilier
+    </h1>
+    <p class="hero-desc text-white/40 font-sans font-light max-w-xl leading-relaxed" style="font-size:.95rem;">
+      Renseignez les <strong class="text-white/60">8 caractéristiques</strong> exactes du modèle Random Forest
+      pour obtenir une estimation précise en XOF.
+    </p>
+  </div>
+
+  <!-- ── Main ── -->
+  <div class="relative z-10 max-w-5xl mx-auto px-6 pb-20">
+    <div class="form-panel grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+      <!-- ── FORMULAIRE — 8 champs = 8 colonnes du modèle ── -->
+      <div class="lg:col-span-3 rounded-lg p-8"
+           style="background:rgba(20,20,20,.9);border:1px solid rgba(255,255,255,.06);">
+
+        <h2 class="font-serif text-ivory-200 text-xl mb-1">
+          Caractéristiques du bien
+          <span class="text-white/20 text-sm font-sans font-normal ml-2">(8 colonnes du modèle)</span>
+        </h2>
+        <p class="text-white/30 text-xs mb-7 font-sans">
+          Chaque champ correspond exactement à une colonne utilisée lors de l'entraînement du modèle.
+        </p>
+
+        <form id="predictForm" novalidate>
+
+          <!-- ① surface_m2 + ⑦ nb_pieces -->
+          <div class="grid grid-cols-2 gap-4 mb-5">
+            <div>
+              <label class="form-label" for="surface_m2">
+                Surface habitable<span class="col-badge">surface_m2</span>
+              </label>
+              <input class="form-input" type="number" id="surface_m2"
+                     name="surface_m2" placeholder="ex: 120"
+                     min="10" max="5000" step="1" required/>
+              <p class="field-hint">Unité : m²</p>
+            </div>
+            <div>
+              <label class="form-label" for="nb_pieces">
+                Nombre de pièces<span class="col-badge">nb_pieces</span>
+              </label>
+              <input class="form-input" type="number" id="nb_pieces"
+                     name="nb_pieces" placeholder="ex: 4"
+                     min="1" max="20" step="1" required/>
+              <p class="field-hint">Pièces au-dessus du sol</p>
+            </div>
+          </div>
+
+          <!-- ③ annee_construction + ② qualite -->
+          <div class="grid grid-cols-2 gap-4 mb-5">
+            <div>
+              <label class="form-label" for="annee_construction">
+                Année de construction<span class="col-badge">annee_construction</span>
+              </label>
+              <input class="form-input" type="number" id="annee_construction"
+                     name="annee_construction" placeholder="ex: 2005"
+                     min="1900" max="2025" step="1" required/>
+            </div>
+            <div>
+              <label class="form-label" for="qualite">
+                Qualité générale<span class="col-badge">qualite</span>
+              </label>
+              <select class="form-input" id="qualite" name="qualite" required>
+                <option value="" disabled selected>Score 1 → 10</option>
+                <option value="1">1 — Très mauvais état</option>
+                <option value="2">2 — Mauvais état</option>
+                <option value="3">3 — Médiocre</option>
+                <option value="4">4 — En dessous de la moyenne</option>
+                <option value="5">5 — Moyen</option>
+                <option value="6">6 — Au-dessus de la moyenne</option>
+                <option value="7">7 — Bon état</option>
+                <option value="8">8 — Très bon état</option>
+                <option value="9">9 — Excellent</option>
+                <option value="10">10 — Parfait / Neuf</option>
+              </select>
+              <p class="field-hint">Évaluation globale des matériaux et finitions</p>
+            </div>
+          </div>
+
+          <!-- ⑤ nb_salles_bain + ⑥ nb_parking -->
+          <div class="grid grid-cols-2 gap-4 mb-5">
+            <div>
+              <label class="form-label" for="nb_salles_bain">
+                Salles de bain<span class="col-badge">nb_salles_bain</span>
+              </label>
+              <input class="form-input" type="number" id="nb_salles_bain"
+                     name="nb_salles_bain" placeholder="ex: 2"
+                     min="0" max="10" step="1" required/>
+              <p class="field-hint">Salles de bain complètes</p>
+            </div>
+            <div>
+              <label class="form-label" for="nb_parking">
+                Places de parking<span class="col-badge">nb_parking</span>
+              </label>
+              <input class="form-input" type="number" id="nb_parking"
+                     name="nb_parking" placeholder="ex: 1"
+                     min="0" max="10" step="1" required/>
+              <p class="field-hint">Capacité du garage en voitures</p>
+            </div>
+          </div>
+
+          <!-- ④ surface_sous_sol + ⑧ surface_terrain -->
+          <div class="grid grid-cols-2 gap-4 mb-8">
+            <div>
+              <label class="form-label" for="surface_sous_sol">
+                Surface sous-sol<span class="col-badge">surface_sous_sol</span>
+              </label>
+              <input class="form-input" type="number" id="surface_sous_sol"
+                     name="surface_sous_sol" placeholder="ex: 0"
+                     min="0" max="5000" step="1" required/>
+              <p class="field-hint">Mettre 0 si pas de sous-sol</p>
+            </div>
+            <div>
+              <label class="form-label" for="surface_terrain">
+                Surface du terrain<span class="col-badge">surface_terrain</span>
+              </label>
+              <input class="form-input" type="number" id="surface_terrain"
+                     name="surface_terrain" placeholder="ex: 300"
+                     min="10" max="50000" step="1" required/>
+              <p class="field-hint">Superficie totale du lot (m²)</p>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-predict" id="submitBtn">
+            Obtenir l'estimation
+          </button>
+
+          <p class="text-white/20 text-xs text-center mt-4 leading-relaxed">
+            8 champs → modèle Random Forest → prix en XOF · Enregistré dans RDS MySQL
+          </p>
+        </form>
+      </div>
+
+      <!-- ── PANNEAU RÉSULTAT ── -->
+      <div class="lg:col-span-2 flex flex-col gap-5">
+
+        <!-- Info -->
+        <div class="rounded-lg p-6"
+             style="background:rgba(20,20,20,.9);border:1px solid rgba(255,255,255,.06);">
+          <span class="gold-line mb-4"></span>
+          <h3 class="font-serif text-ivory-200 text-lg mb-3">Colonnes du modèle</h3>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="col-badge">surface_m2</span>
+              <span class="text-white/35 text-xs">Surface habitable</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">qualite</span>
+              <span class="text-white/35 text-xs">Qualité générale (1-10)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">annee_construction</span>
+              <span class="text-white/35 text-xs">Année de construction</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">surface_sous_sol</span>
+              <span class="text-white/35 text-xs">Surface sous-sol</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">nb_salles_bain</span>
+              <span class="text-white/35 text-xs">Salles de bain</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">nb_parking</span>
+              <span class="text-white/35 text-xs">Places de parking</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">nb_pieces</span>
+              <span class="text-white/35 text-xs">Nombre de pièces</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="col-badge">surface_terrain</span>
+              <span class="text-white/35 text-xs">Surface du terrain</span>
+            </div>
+          </div>
+          <hr class="sep my-4"/>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="stat-chip">
+              <div class="text-gold-400 font-serif text-lg">RF</div>
+              <div class="text-white/30 text-xs mt-0.5">Modèle</div>
+            </div>
+            <div class="stat-chip">
+              <div class="text-gold-400 font-serif text-lg">8</div>
+              <div class="text-white/30 text-xs mt-0.5">Colonnes</div>
+            </div>
+            <div class="stat-chip">
+              <div class="text-gold-400 font-serif text-lg">XOF</div>
+              <div class="text-white/30 text-xs mt-0.5">Devise</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone résultat -->
+        <div id="resultArea"></div>
+
+        <!-- Stack technique -->
+        <div class="rounded-lg p-4 mt-auto"
+             style="background:rgba(20,20,20,.6);border:1px solid rgba(255,255,255,.04);">
+          <p class="text-white/20 text-xs uppercase tracking-widest mb-3">Stack technique</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="text-xs text-white/35 border border-white/8 rounded px-2 py-0.5">EC2 t3.micro</span>
+            <span class="text-xs text-white/35 border border-white/8 rounded px-2 py-0.5">Django REST</span>
+            <span class="text-xs text-white/35 border border-white/8 rounded px-2 py-0.5">Random Forest</span>
+            <span class="text-xs text-white/35 border border-white/8 rounded px-2 py-0.5">S3 + RDS MySQL</span>
+            <span class="text-xs text-white/35 border border-white/8 rounded px-2 py-0.5">IAM Role</span>
+            <span class="text-xs text-white/35 border border-white/8 rounded px-2 py-0.5">CloudWatch</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <footer class="relative z-10 border-t border-white/5 px-8 py-5 flex items-center justify-between">
+    <span class="font-serif text-white/20 text-sm">ImmoScan © 2025</span>
+    <span class="text-white/15 text-xs hidden sm:block">ISI Dakar · AWS Academy Cloud Foundations · Projet P-02</span>
+    <span class="text-white/15 text-xs">M. LAM Sabarane</span>
+  </footer>
+
+  <!-- ══════════════════════════════════════════════════════
+       JAVASCRIPT
+       Envoie exactement les 8 colonnes du modèle — rien de plus
+  ══════════════════════════════════════════════════════ -->
+  <script>
+    // URL de l'API Django
+    // Si hébergé sur S3 séparé → remplacer par :
+    // const API_URL = 'http://44.200.159.236:8000/api/predict/';
+    const API_URL = '/api/predict/';
+
+    const fmtXOF = n => new Intl.NumberFormat('fr-SN', {
+      style: 'currency', currency: 'XOF', maximumFractionDigits: 0
+    }).format(n);
+
+    const resultArea  = document.getElementById('resultArea');
+    const submitBtn   = document.getElementById('submitBtn');
+    const predictForm = document.getElementById('predictForm');
+
+    // ── Afficher le résultat ─────────────────────────────────
+    function showResult(data) {
+      const prix   = data.prix_estime ?? 0;
+      const pMin   = data.prix_min    ?? Math.round(prix * 0.85);
+      const pMax   = data.prix_max    ?? Math.round(prix * 1.15);
+      const conf   = data.confiance   ?? 82;
+      const surf   = parseFloat(document.getElementById('surface_m2').value) || 1;
+      const prixM2 = Math.round(prix / surf);
+
+      resultArea.innerHTML = `
+        <div class="result-card">
+          <div class="flex items-center gap-2 mb-4">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 1L13 5V13H1V5L7 1Z" fill="#d4a843"/>
+            </svg>
+            <span class="text-gold-400 text-xs tracking-widest uppercase">Résultat du modèle</span>
+          </div>
+          <span class="text-white/30 text-xs uppercase tracking-widest">Prix estimé total</span>
+          <div class="font-serif mt-1 mb-1" style="font-size:2.2rem;color:#e8c97a;line-height:1;">
+            ${fmtXOF(prix)}
+          </div>
+          <div class="text-white/30 text-xs mb-5">${fmtXOF(prixM2)} / m²</div>
+
+          <div class="mb-1 flex justify-between">
+            <span class="text-white/30 text-xs">Indice de confiance</span>
+            <span class="text-gold-400 text-xs">${conf}%</span>
+          </div>
+          <div class="conf-bar-track mb-5">
+            <div class="conf-bar-fill" id="confBar" style="width:0%"></div>
+          </div>
+
+          <hr style="border-color:rgba(212,168,67,.12);margin-bottom:1.2rem;"/>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <span class="text-white/25 text-xs block mb-0.5">Fourchette basse (−15%)</span>
+              <span class="text-white/60 text-sm">${fmtXOF(pMin)}</span>
+            </div>
+            <div>
+              <span class="text-white/25 text-xs block mb-0.5">Fourchette haute (+15%)</span>
+              <span class="text-white/60 text-sm">${fmtXOF(pMax)}</span>
+            </div>
+          </div>
+
+          <div class="bg-white/3 border border-white/5 rounded p-3 flex gap-2">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" class="mt-0.5 shrink-0">
+              <circle cx="6" cy="6" r="5.5" stroke="#d4a843" stroke-opacity=".5"/>
+              <rect x="5.5" y="4.5" width="1" height="4" rx=".5" fill="#d4a843" fill-opacity=".7"/>
+              <rect x="5.5" y="2.5" width="1" height="1" rx=".5" fill="#d4a843" fill-opacity=".7"/>
+            </svg>
+            <span class="text-white/25 text-xs leading-relaxed">
+              Prédiction directe du modèle · Enregistrée dans RDS MySQL · ±15%
+            </span>
+          </div>
+        </div>`;
+
+      setTimeout(() => {
+        const bar = document.getElementById('confBar');
+        if (bar) bar.style.width = conf + '%';
+      }, 100);
+    }
+
+    // ── Afficher une erreur ──────────────────────────────────
+    function showError(msg) {
+      resultArea.innerHTML = `
+        <div class="error-card">
+          <div class="flex items-center gap-2 mb-2">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <circle cx="7" cy="7" r="6.5" stroke="#ef4444" stroke-opacity=".6"/>
+              <path d="M7 4V7.5M7 9.5V10" stroke="#ef4444" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            <span class="text-red-400 text-xs tracking-widest uppercase">Erreur</span>
+          </div>
+          <p class="text-white/40 text-xs leading-relaxed">${msg}</p>
+        </div>`;
+    }
+
+    // ── Collecter les 8 champs — correspondance exacte modèle ─
+    function collectData() {
+      return {
+        surface_m2         : parseFloat(document.getElementById('surface_m2').value)         || 0,
+        qualite            : parseInt(document.getElementById('qualite').value)               || 0,
+        annee_construction : parseInt(document.getElementById('annee_construction').value)    || 0,
+        surface_sous_sol   : parseFloat(document.getElementById('surface_sous_sol').value)   || 0,
+        nb_salles_bain     : parseInt(document.getElementById('nb_salles_bain').value)        || 0,
+        nb_parking         : parseInt(document.getElementById('nb_parking').value)            || 0,
+        nb_pieces          : parseInt(document.getElementById('nb_pieces').value)             || 0,
+        surface_terrain    : parseFloat(document.getElementById('surface_terrain').value)    || 0,
+      };
+    }
+
+    // ── Validation — tous les champs obligatoires ────────────
+    function validate(d) {
+      if (!d.surface_m2 || d.surface_m2 < 10)
+        return 'surface_m2 : la surface doit être ≥ 10 m².';
+      if (!d.qualite || d.qualite < 1 || d.qualite > 10)
+        return 'qualite : sélectionnez une valeur entre 1 et 10.';
+      if (!d.annee_construction || d.annee_construction < 1900)
+        return 'annee_construction : entrez une année valide (≥ 1900).';
+      if (d.surface_sous_sol < 0)
+        return 'surface_sous_sol : doit être ≥ 0 (mettez 0 si pas de sous-sol).';
+      if (!d.nb_salles_bain || d.nb_salles_bain < 0)
+        return 'nb_salles_bain : entrez un nombre valide.';
+      if (d.nb_parking < 0)
+        return 'nb_parking : doit être ≥ 0.';
+      if (!d.nb_pieces || d.nb_pieces < 1)
+        return 'nb_pieces : entrez au moins 1 pièce.';
+      if (!d.surface_terrain || d.surface_terrain < 10)
+        return 'surface_terrain : la surface du terrain doit être ≥ 10 m².';
+      return null;
+    }
+
+    // ── Soumission ───────────────────────────────────────────
+    predictForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      resultArea.innerHTML = '';
+
+      const data = collectData();
+      const err  = validate(data);
+      if (err) { showError(err); return; }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Calcul en cours…';
+
+      try {
+        const resp = await fetch(API_URL, {
+          method : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify(data),
+        });
+
+        const json = await resp.json();
+
+        if (!resp.ok) throw new Error(json.error || `HTTP ${resp.status}`);
+
+        showResult(json);
+
+      } catch (err) {
+        showError(
+          `Impossible de joindre l'API.<br>
+           <code class="text-red-300 text-xs">${API_URL}</code><br><br>
+           <em class="text-xs">${err.message}</em>`
+        );
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = "Obtenir l'estimation";
+      }
+    });
+  </script>
+
+</body>
+</html>
